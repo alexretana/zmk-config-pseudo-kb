@@ -1,0 +1,511 @@
+meta:
+  engine: 4.1.0
+
+# ============================================================================
+# pseudo-kb v2
+#
+# Goals vs v1:
+#  - No solder jumpers. v1 used `reversible: true` footprints (pads on both
+#    sides of one PCB, bridged with a tiny solder jumper to pick which side
+#    is "live"). Those jumpers turned out to be too fragile to hand-solder
+#    reliably. v2 instead generates TWO separate, single-sided, non-reversible
+#    PCBs (left + right) from one shared key-layout definition, using
+#    ergogen's built-in `mirror` feature. Nothing to bridge, no shorts.
+#  - Same MCU footprint/pinout for both a wireless build (nice!nano v2, ZMK)
+#    and a wired build (any Pro Micro-pinout RP2040 board — Pro Micro RP2040,
+#    KB2040, Elite-Pi — QMK/Vial). ceoloide's mcu_nice_nano footprint is
+#    explicitly documented as "nice!nano (or any pro-micro compatible
+#    controller)", so the same footprint/pin map works for either.
+#  - Two display footprints on the same board: nice!view (SPI: MOSI/SCK/CS,
+#    same 3 pins as v1) for the wireless/ZMK build, and an SSD1306 OLED
+#    (I2C: SDA/SCL) for the wired/QMK build. Only one gets populated per
+#    build; the unused footprint just sits empty. This uses the project's
+#    last 2 free GPIO (P1, P2) — pin budget is 18/21 used, exactly enough
+#    for I2C with nothing spare, so no further additions fit without
+#    dropping something else.
+#
+# Handedness convention used below: the "source" (un-prefixed) points are
+# the LEFT half; the `mirror_`-prefixed points ergogen auto-generates are
+# the RIGHT half. This is just a labeling choice on my part — verify it
+# visually in the ergogen demo preview or KiCad before fabricating, and
+# swap the pcbs.left/pcbs.right names below if it's backwards.
+# ============================================================================
+
+# Define Points
+points:
+  zones:
+    matrix:
+      anchor:
+        shift: [150, -150]
+        rotate: -6
+      columns:
+        outer:
+          key.column_net: C0
+        pinky:
+          key.column_net: C1
+        ring:
+          key.column_net: C2
+          key.origin: [-12, -1]
+          key.stagger: 3
+        middle:
+          key.column_net: C3
+          key.stagger: 3
+        index:
+          key.column_net: C4
+          key.stagger: -3
+        inner:
+          key.column_net: C5
+          key.stagger: -3
+          rows.utils.skip: true
+      rows:
+        utils:
+          row_net: R0
+        bottom:
+          row_net: R1
+        home:
+          row_net: R2
+        top:
+          row_net: R3
+
+    thumbfan:
+      anchor:
+        ref: matrix_inner_utils
+      columns:
+        home:
+          key.column_net: C5
+        far:
+          key.column_net: C6
+          key.spread: 20
+          key.splay: -7
+          key.origin: [-11.75, -6]
+      rows:
+        lower:
+          row_net: R0
+
+    rotary_knob:
+      anchor:
+        ref: matrix_inner_bottom
+        orient: 11
+        shift: [32, 2]
+      columns:
+        knob_col:
+      rows:
+        knob_row:
+
+    screws:
+      anchor:
+        ref: matrix_middle_home
+      key:
+        tags: [screw]
+        width: 1
+        height: 1
+      columns:
+        top_left:
+          key.shift: [-66.5, 25]
+        top_right:
+          key.shift: [46, 50.5]
+        bottom_left:
+          key.shift: [-104, -58]
+        bottom_right:
+          key.shift: [23.5, -28]
+        center:
+          key.shift: [-66.75, -9.75]
+
+    reset:
+      anchor:
+        ref: matrix_inner_top
+        orient: 11
+        shift: [2, 20]
+      key:
+        tags: [reset_hole, reset]
+        width: 1
+        height: 1
+      columns:
+        hole:
+      rows:
+        hole:
+
+  rotate: -5
+  # Mirroring BOTH halves out of one shared points definition — this is
+  # what lets us keep a single source of truth for the key layout while
+  # still exporting two independent, single-sided PCBs below. `distance`
+  # is the gap ergogen puts between the source and mirrored copy so they
+  # don't overlap in the combined preview; it has no effect on the final
+  # per-half board outlines, which are each defined relative to their own
+  # half's points.
+  mirror:
+    ref: matrix_pinky_home
+    distance: 260
+
+# Define Outlines
+outlines:
+  _board:
+    - what: polygon
+      operation: stack
+      points:
+        - ref: matrix_outer_top
+          shift: [-13, 15]
+        - ref: matrix_inner_top
+          shift: [30, 42]
+        - orient: 11
+          shift: [0, -85]
+        - ref: thumbfan_far_lower
+          shift: [11, -12]
+        - ref: matrix_outer_bottom
+          shift: [-13, -37]
+  _board_mirror:
+    - what: polygon
+      operation: stack
+      points:
+        - ref: mirror_matrix_outer_top
+          shift: [-13, 15]
+        - ref: mirror_matrix_inner_top
+          shift: [30, 42]
+        - orient: 11
+          shift: [0, -85]
+        - ref: mirror_thumbfan_far_lower
+          shift: [11, -12]
+        - ref: mirror_matrix_outer_bottom
+          shift: [-13, -37]
+
+  _screw_holes:
+    - what: circle
+      where: "meta.name ~ /^screws_/"
+      radius: 1.2
+      asym: source
+  _screw_holes_mirror:
+    - what: circle
+      where: "meta.name ~ /^mirror_screws_/"
+      radius: 1.2
+      asym: source
+  _screw_holes_thickness:
+    - what: circle
+      where: "meta.name ~ /^screws_/"
+      radius: 2.2
+      asym: source
+  _screw_holes_thickness_mirror:
+    - what: circle
+      where: "meta.name ~ /^mirror_screws_/"
+      radius: 2.2
+      asym: source
+  _reset_hole:
+    - what: circle
+      where: "meta.name ~ /^reset_/"
+      radius: 2.2
+      asym: source
+  _reset_hole_mirror:
+    - what: circle
+      where: "meta.name ~ /^mirror_reset_/"
+      radius: 2.2
+      asym: source
+
+  board_with_holes:
+    - what: outline
+      name: _board
+    - what: outline
+      name: _screw_holes
+      operation: subtract
+    - what: outline
+      name: _reset_hole
+      operation: subtract
+  board_with_holes_mirror:
+    - what: outline
+      name: _board_mirror
+    - what: outline
+      name: _screw_holes_mirror
+      operation: subtract
+    - what: outline
+      name: _reset_hole_mirror
+      operation: subtract
+
+  board_with_holes_thickness:
+    - what: outline
+      name: _board
+    - what: outline
+      name: _screw_holes_thickness
+      operation: subtract
+    - what: outline
+      name: _reset_hole
+      operation: subtract
+  board_with_holes_thickness_mirror:
+    - what: outline
+      name: _board_mirror
+    - what: outline
+      name: _screw_holes_thickness_mirror
+      operation: subtract
+    - what: outline
+      name: _reset_hole_mirror
+      operation: subtract
+
+  _switch_cutouts:
+    - what: rectangle
+      where: "meta.name ~ /^matrix_|^thumbfan_|^rotary_knob_/"
+      size: [14, 14]              # Choc v2 plate cutout ~14mm x 14mm
+      asym: source
+  _switch_cutouts_mirror:
+    - what: rectangle
+      where: "meta.name ~ /^mirror_matrix_|^mirror_thumbfan_|^mirror_rotary_knob_/"
+      size: [14, 14]
+      asym: source
+
+  _screen_opening:
+    - what: rectangle
+      where:
+        ref: matrix_inner_top
+        orient: 11
+        shift: [24, 5.5]
+      size: [27, 102]
+  _screen_opening_mirror:
+    - what: rectangle
+      where:
+        ref: mirror_matrix_inner_top
+        orient: 11
+        shift: [24, 5.5]
+      size: [27, 102]
+
+  switch_plate:
+    - what: outline
+      name: _board
+    - what: outline
+      name: _switch_cutouts
+      operation: subtract
+    - what: outline
+      name: _screw_holes
+      operation: subtract
+    - what: outline
+      name: _screen_opening
+      operation: subtract
+  switch_plate_mirror:
+    - what: outline
+      name: _board_mirror
+    - what: outline
+      name: _switch_cutouts_mirror
+      operation: subtract
+    - what: outline
+      name: _screw_holes_mirror
+      operation: subtract
+    - what: outline
+      name: _screen_opening_mirror
+      operation: subtract
+
+# Define cases
+cases:
+  bottom_plate:
+    - what: outline
+      name: board_with_holes
+      extrude: 1.5
+    - what: outline
+      name: board_with_holes_thickness
+      extrude: 4.5
+  bottom_plate_mirror:
+    - what: outline
+      name: board_with_holes_mirror
+      extrude: 1.5
+    - what: outline
+      name: board_with_holes_thickness_mirror
+      extrude: 4.5
+  switch_plate:
+    - what: outline
+      name: switch_plate
+      extrude: 1.5
+  switch_plate_mirror:
+    - what: outline
+      name: switch_plate_mirror
+      extrude: 1.5
+
+# ============================================================================
+# Shared footprint params, reused identically by both pcbs.left and
+# pcbs.right below so the two halves can't drift out of sync. Every
+# `reversible` flag is explicitly false — no solder jumpers anywhere.
+# ============================================================================
+switch_params: &switch_params
+  choc_v2_support: true
+  choc_v1_support: false
+  hotswap: true
+  reversible: false
+  from: "{{column_net}}"
+  to: "{{colrow}}"
+
+diode_params: &diode_params
+  from: "{{colrow}}"
+  to: "{{row_net}}"
+  reversible: false
+  include_tht: false
+
+rotary_params: &rotary_params
+  A: ENC_A
+  B: ENC_B
+  C: GND
+  encoder_pads_position: 8.254
+  S1: R1
+  S2: C6
+  reversible: false
+
+mcu_params: &mcu_params
+  reversible: false
+  include_traces: true
+  show_silk_labels: true
+  show_via_labels: true
+  # Pin-to-net mapping — identical for the nice!nano (ZMK) and any
+  # Pro Micro-pinout RP2040 board (QMK/Vial): same footprint, same pins,
+  # whichever controller gets populated decides the firmware, not the PCB.
+  P21: C0
+  P20: C1
+  P19: C2
+  P18: C3
+  P15: C4
+  P14: C5
+  P16: R3
+  P10: R2
+  P9: R1
+  P8: C6
+  P7: ENC_B
+  P6: ENC_A
+  P5: R0
+  P4: DISP_MOSI
+  P3: DISP_SCK
+  P0: DISP_CS
+  # Last 2 free GPIO on the Pro Micro pinout (18/21 used otherwise) —
+  # reserved for the I2C OLED used on the wired/QMK build. Unused (left
+  # unconnected) on a wireless/nice!view build.
+  P2: OLED_SDA
+  P1: OLED_SCL
+
+reset_params: &reset_params
+  reversible: false
+  from: GND
+  to: RST
+
+niceview_params: &niceview_params
+  reversible: false
+  MOSI: DISP_MOSI
+  SCK: DISP_SCK
+  CS: DISP_CS
+  # Only one display gets populated per build, and the two footprints sit
+  # at the same spot on purpose — disable courtyard on both so KiCad's
+  # DRC doesn't flag a false "overlapping courtyards" warning against
+  # the other display footprint.
+  include_courtyard: false
+
+oled_params: &oled_params
+  reversible: false
+  SDA: OLED_SDA
+  SCL: OLED_SCL
+  include_courtyard: false
+
+pcbs:
+  left:
+    template: kicad8
+    outlines:
+      edge:
+        outline: _board
+        layer: Edge.Cuts
+    footprints:
+      switches:
+        what: ceoloide/switch_choc_v1_v2
+        where: "meta.name ~ /^matrix_|^thumbfan_/"
+        asym: source
+        params: *switch_params
+      diodes:
+        what: ceoloide/diode_tht_sod123
+        where: "meta.name ~ /^matrix_|^thumbfan_/"
+        asym: source
+        params: *diode_params
+        adjust:
+          shift: [0, -8.5]
+      rotary:
+        what: ceoloide/rotary_encoder_ec11_ec12
+        where: rotary_knob_knob_col_knob_row
+        asym: source
+        params: *rotary_params
+      mcu:
+        what: ceoloide/mcu_nice_nano
+        where:
+          ref: matrix_inner_top
+          orient: 11
+          shift: [24.5, -1]
+        asym: source
+        params: *mcu_params
+      reset:
+        what: ceoloide/reset_switch_tht_top
+        where: "meta.name ~ /^reset_/"
+        asym: source
+        params: *reset_params
+      mounting_holes:
+        what: ceoloide/mounting_hole_plated
+        where: "meta.name ~ /^screws_/"
+        asym: source
+      display_niceview:
+        what: ceoloide/display_nice_view
+        where:
+          ref: matrix_inner_top
+          orient: 11
+          shift: [24.5, -5]
+        asym: source
+        params: *niceview_params
+      display_oled:
+        what: ceoloide/display_ssd1306
+        where:
+          ref: matrix_inner_top
+          orient: 11
+          shift: [24.5, -5]
+        asym: source
+        params: *oled_params
+
+  right:
+    template: kicad8
+    outlines:
+      edge:
+        outline: _board_mirror
+        layer: Edge.Cuts
+    footprints:
+      switches:
+        what: ceoloide/switch_choc_v1_v2
+        where: "meta.name ~ /^mirror_matrix_|^mirror_thumbfan_/"
+        asym: source
+        params: *switch_params
+      diodes:
+        what: ceoloide/diode_tht_sod123
+        where: "meta.name ~ /^mirror_matrix_|^mirror_thumbfan_/"
+        asym: source
+        params: *diode_params
+        adjust:
+          shift: [0, -8.5]
+      rotary:
+        what: ceoloide/rotary_encoder_ec11_ec12
+        where: mirror_rotary_knob_knob_col_knob_row
+        asym: source
+        params: *rotary_params
+      mcu:
+        what: ceoloide/mcu_nice_nano
+        where:
+          ref: mirror_matrix_inner_top
+          orient: 11
+          shift: [24.5, -1]
+        asym: source
+        params: *mcu_params
+      reset:
+        what: ceoloide/reset_switch_tht_top
+        where: "meta.name ~ /^mirror_reset_/"
+        asym: source
+        params: *reset_params
+      mounting_holes:
+        what: ceoloide/mounting_hole_plated
+        where: "meta.name ~ /^mirror_screws_/"
+        asym: source
+      display_niceview:
+        what: ceoloide/display_nice_view
+        where:
+          ref: mirror_matrix_inner_top
+          orient: 11
+          shift: [24.5, -5]
+        asym: source
+        params: *niceview_params
+      display_oled:
+        what: ceoloide/display_ssd1306
+        where:
+          ref: mirror_matrix_inner_top
+          orient: 11
+          shift: [24.5, -5]
+        asym: source
+        params: *oled_params
