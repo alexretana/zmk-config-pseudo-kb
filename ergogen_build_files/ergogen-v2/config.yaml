@@ -448,7 +448,12 @@ pcbs:
         where:
           ref: matrix_inner_top
           orient: 11
-          shift: [24.5, -5]
+          # Offset further from the nice!view's anchor (-5) than just a hair,
+          # so the two displays' pin headers don't interleave at the same
+          # row (they used to sit at an identical point, which put their
+          # 1.7mm pads 1.27mm apart center-to-center -- a real copper
+          # overlap, not just a cosmetic courtyard warning).
+          shift: [24.5, -9]
         asym: source
         params: *oled_params
 
@@ -506,6 +511,6 @@ pcbs:
         where:
           ref: mirror_matrix_inner_top
           orient: 11
-          shift: [24.5, -5]
+          shift: [24.5, -9]
         asym: source
         params: *oled_params

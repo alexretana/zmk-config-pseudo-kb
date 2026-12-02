@@ -21,8 +21,12 @@ It also adds two more things from a follow-up conversation about a v2 board:
   controller)", so one footprint, one pin map, two possible builds.
 - **Two display footprints on the same board**: nice!view (SPI) for the
   wireless/ZMK build, and an SSD1306 OLED (I2C) for the wired/QMK build. They
-  sit at the same spot and only one gets populated per build — the other
-  footprint's pads just stay empty.
+  sit in the same general spot (next to the MCU) and only one gets populated
+  per build — the other footprint's pads just stay empty. The OLED is offset
+  4mm further from the MCU than the nice!view so their pin headers don't
+  land on top of each other (see "Display clearance" below) — this was not
+  the case in the first pass of this design and is worth knowing about if you
+  ever add a third display option here.
 
 Pin budget: 18 of the Pro Micro's 21 named GPIO are used (16 from v1's matrix/
 encoder/display + 2 new for the OLED's SDA/SCL). That's the last 2 free pins
@@ -36,6 +40,28 @@ visually, see `outlines/switch_plate.png` vs `switch_plate_mirror.png`: the
 thumb cluster sits on the right side of `left`'s outline and the left side of
 `right`'s, which is the correct way around for each hand's thumb to reach
 toward the center of the keyboard).
+
+## Display clearance
+
+The nice!view and SSD1306 footprints were originally anchored at the exact
+same point, which seemed harmless since only one is ever populated. It
+wasn't: both footprints' copper pads are still etched into the fab
+regardless of which one gets a component soldered on, and at the same
+anchor point their 1.7mm pads (2.54mm pitch for nice!view, interleaved at
+1.27mm pitch for the OLED) physically overlapped by ~0.43mm on the same
+copper layer carrying different nets — a real short baked into every board,
+not a false DRC warning.
+
+Fixed by giving the OLED its own anchor 4mm further from the MCU than the
+nice!view's. Verified numerically against the actual generated
+`left.kicad_pcb`/`right.kicad_pcb`: nearest nice!view-to-OLED pad clearance
+is now ~2.5mm (was -0.43mm), and the OLED's nearest pad is ~1.1mm clear of
+the rotary encoder's footprint, so there was room for this without
+relocating the OLED elsewhere on the board. `include_courtyard: false` is
+still set on both display footprints — their body/silkscreen outlines still
+overlap on purpose (cosmetic only, no copper there), which is a real but
+harmless DRC courtyard warning to suppress, unlike the pad issue above which
+was a genuine fab defect.
 
 ## What's unchanged from v1
 

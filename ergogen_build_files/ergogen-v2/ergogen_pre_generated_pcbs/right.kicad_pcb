@@ -11,7 +11,7 @@
   (paper "A3")
   (title_block
     (title "right")
-    (date "2026-12-01")
+    (date "2026-12-02")
     (rev "v1.0.0")
     (company "Unknown")
   )
@@ -2587,7 +2587,7 @@
 
   (footprint "ceoloide:display_ssd1306"
     (layer "F.Cu")
-    (at 319.52846470000003 129.6766713 0)
+    (at 319.52846470000003 133.6766713 0)
     (property "Reference" "DISP2"
       (at 0 20 0)
       (layer "F.SilkS")
